@@ -121,3 +121,22 @@ test("citazione vuota: vale la frase dell'affermazione solo se è stata detta", 
   assert.equal(c.cleanClaims({ claims: [{ claim: "Joe Biden è il presidente degli Stati Uniti.", quote: "" }] }, s).length, 1);
   assert.equal(c.cleanClaims({ claims: [{ claim: "Biden guida gli USA.", quote: "" }] }, s).length, 0);
 });
+test("tempi delle frasi: parole scritte diversamente, frasi ripetute, stima", () => {
+  const text = "Ciao a tutti. In Croazia si paga in kune. Costa 4.5 euro. Ciao a tutti.";
+  const words = "Ciao a tutti In Croazia si paga incune Costa 4.5 euro Ciao a tutti".split(" ").map((word, i) => ({ word, start: i }));
+  assert.deepEqual(c.timeSentences(text, words, 20).map(s => s.time), [0, 3, 8, 11]);
+  const est = c.timeSentences(text, [], 20).map(s => s.time);
+  assert.equal(est[0], 0); assert.ok(est.every((t, i) => !i || t > est[i - 1]) && est.at(-1) < 20);
+  assert.deepEqual(c.timeSentences(text, [{ word: "altro", start: 9 }], 20).map(s => s.time), est);
+});
+test("trascrizione: se i tempi non arrivano resta il testo", async () => {
+  for (const timingOk of [true, false]) {
+    const client = createClient({ apiKey: "k", wait: async () => {}, fetchImpl: async (u, i) => {
+      if (i.body.get("model") === "microsoft/mai-transcribe-2") return new Response(JSON.stringify({ text: "Uno due tre. Quattro cinque sei.", duration: 10, segments: [{ start: 0, text: "x" }] }));
+      return timingOk ? new Response(JSON.stringify({ duration: 10, words: "Uno due tre Quattro cinque sei".split(" ").map((word, n) => ({ word, start: n })) })) : new Response("{}", { status: 500 });
+    } });
+    const s = await client.transcribe(new Blob(["a"]), 10);
+    assert.equal(s.length, 2); assert.equal(s[1].text, "Quattro cinque sei.");
+    if (timingOk) assert.equal(s[1].time, 3); else assert.ok(s[1].time > 2 && s[1].time < 6);
+  }
+});
