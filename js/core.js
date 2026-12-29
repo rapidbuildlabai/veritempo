@@ -109,10 +109,15 @@ export function looksLaterThan(text, cut, slack = 0) {
   return yearsIn(text).some(y => y > new Date(cut).getUTCFullYear() + slack);
 }
 /** Exa non filtra per data: qui si decide quali fonti valgono per "allora" e quali per "oggi". */
+/** La pagina stessa dichiara un aggiornamento in un anno successivo, ad esempio "Updated 03 April 2024". */
+export function updatedAfter(text, year) {
+  return [...String(text).matchAll(/\b(?:updated|modified|aggiornat\w*|modificat\w*)\b[^\n.]{0,25}?\b(20\d\d)\b/gi)].some(m => +m[1] > year);
+}
 export function splitSources(sources, videoDay, today, timeless = false, limit = 5) {
   const uniq = [...new Map(sources.filter(s => s.snippet).map(s => [s.url, s])).values()];
   const cut = videoDay + THEN_MARGIN_DAYS * DAY;
-  const then = uniq.filter(s => s.day != null && s.day <= cut && !looksLaterThan(s.title + " " + s.snippet, cut, 1))
+  const then = uniq.filter(s => s.day != null && s.day <= cut && !looksLaterThan(s.title + " " + s.snippet, cut, 1)
+      && !updatedAfter(s.snippet, new Date(videoDay).getUTCFullYear()))
     .sort((a, b) => Math.abs(a.day - videoDay) - Math.abs(b.day - videoDay)).slice(0, limit);
   const fresh = s => s.day != null && today - s.day <= STALE_DAYS * DAY;
   const now = uniq.filter(s => fresh(s) || s.day == null || timeless)
