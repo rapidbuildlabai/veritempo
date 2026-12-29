@@ -9,7 +9,7 @@ Built for [Pollinations quest #23942](https://github.com/pollinations/pollinatio
 ## How it works
 
 1. Upload audio or video (up to 12 minutes) or paste text, SRT or VTT, and enter the recording date. Audio is extracted in the browser.
-2. `microsoft/mai-transcribe-2` transcribes and `openai/gpt-5.4-nano` suggests up to 5 claims. You choose which to check.
+2. `microsoft/mai-transcribe-2` transcribes, `openai/whisper-large-v3` provides the time of each word and `openai/gpt-5.4-nano` suggests up to 5 claims. You choose which to check.
 3. Exa Search, hosted by Pollinations, runs two searches per claim: one for today and one for the recording period.
 4. A true, false or partly true verdict needs a recent or undated source and a quote that is really in its excerpt. Otherwise the claim is "Not proven".
 5. Export the notes as SRT or VTT subtitles, or copy the report.
