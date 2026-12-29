@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VeriTempo</title>
+<meta name="description" content="Check whether what a video says still holds today. Controlla se ciò che dice un video vale ancora oggi.">
+<meta name="theme-color" content="#5f9f24"><meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+  <a class="brand" href="./"><img src="favicon.svg" alt="" width="44" height="44"><span>VeriTempo</span></a>
+  <div class="right"><div class="langs" role="group" aria-label="Lingua / Language"><button type="button" data-lang="it">IT</button><button type="button" data-lang="en">EN</button></div>
+  <polli-connect budget="1" expiry="1" permissions="usage"></polli-connect></div>
+</div></header>
+<main class="wrap">
+  <section class="hero"><h1 data-t="title"></h1><p data-t="lead"></p></section>
+  <section class="card" aria-labelledby="h-in">
+    <h2 id="h-in" data-t="inputTitle"></h2>
+    <div class="cols">
+      <div><label for="file" data-t="fileLabel"></label><input id="file" type="file" accept="audio/*,video/*"><p class="hint" data-t="fileHint"></p></div>
+      <div><label for="date" data-t="dateLabel"></label><input id="date" type="date"><p class="hint" data-t="dateHint"></p></div>
+    </div>
+    <label for="text" data-t="textLabel"></label>
+    <textarea id="text" rows="6" maxlength="30000"></textarea>
+    <p id="error" class="error" role="alert"></p>
+    <div class="actions"><button id="find" class="primary" type="button" data-t="find"></button><button id="demo" type="button" data-t="demo"></button><span id="cost" class="hint"></span></div>
+    <p class="hint" data-t="privacy"></p>
+  </section>
+  <p id="status" class="status" aria-live="polite"></p>
+  <section id="choose" class="card" hidden aria-labelledby="h-ch"><h2 id="h-ch" data-t="chooseTitle"></h2><div id="claims"></div>
+    <div class="actions"><button id="check" class="primary" type="button" data-t="check"></button><span id="cost2" class="hint"></span></div></section>
+  <section id="results" hidden aria-labelledby="h-re"><h2 id="h-re" data-t="resultsTitle"></h2><p id="demoNote" class="demo" data-t="demoNote" hidden></p>
+    <div id="player" class="player" hidden><video id="video" controls playsinline></video><p id="overlay" class="overlay" hidden></p></div>
+    <div id="timeline" class="timeline"></div><div id="cards"></div>
+    <div class="card"><h3 data-t="exportTitle"></h3><p class="hint" data-t="exportHint"></p><div class="actions"><button id="srt" type="button" data-t="srt"></button><button id="vtt" type="button" data-t="vtt"></button><button id="report" type="button" data-t="report"></button></div></div>
+  </section>
+</main>
+<footer class="wrap"><p class="hint"><span data-t="footer"></span> <a href="https://pollinations.ai/?ref=badge">Pollinations</a>. <span data-t="warning"></span></p></footer>
+</body></html>
