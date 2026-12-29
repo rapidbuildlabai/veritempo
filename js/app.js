@@ -56,12 +56,17 @@ function side(title, v) {
   }
   return box;
 }
+/** Estratto leggibile: senza tag né simboli di formattazione. Serve solo per mostrarlo. */
+function excerpt(text) {
+  const s = text.replace(/<\/?[a-z][^>]*>/gi, "").replace(/(^|\s)#{1,6}\s+/g, "$1").replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+  return s.length > 220 ? s.slice(0, 220).replace(/\s+\S*$/, "") + "…" : s;
+}
 function thenBox(r) {
   const box = h("div", { className: "side" }, h("h4", {}, `${t("then")}, ${day(Date.parse(state.videoDate))}`));
   if (r.now.verdict === "uncheckable") return h("div", { className: "side" }, h("h4", {}, t("then")), h("p", {}, t("opinion")));
   if (!r.then.length) box.append(h("p", {}, t("noThen")));
   for (const s of r.then) box.append(h("p", {}, h("a", { href: s.url, target: "_blank", rel: "noopener noreferrer" }, s.title), h("br"), h("span", { className: "time" }, `${t("published")} ${day(s.day)}`)),
-    h("blockquote", {}, s.snippet.length > 220 ? s.snippet.slice(0, 220).replace(/\s+\S*$/, "") + "…" : s.snippet));
+    h("blockquote", {}, excerpt(s.snippet)));
   if (r.then.length) box.append(h("p", { className: "hint" }, t("thenNote")));
   return box;
 }

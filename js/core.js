@@ -3,7 +3,7 @@ export const DAY = 86400000;
 export const THEN_MARGIN_DAYS = 60;   // fonti uscite poco dopo il video valgono ancora per "allora"
 export const STALE_DAYS = 550;        // oltre circa 18 mesi una fonte non dimostra "oggi"
 export const MAX_CLAIMS = 5;
-export const PRICES = { search: 0.007, sttSecond: 0.000020833333, judge: 0.002, extract: 0.002 };
+export const PRICES = { search: 0.007, sttSecond: 0.000020833333, timingSecond: 0.000045277778, judge: 0.002, extract: 0.002 };
 const DECIDED = ["true", "false", "partly"];
 
 export function norm(s) {
@@ -135,7 +135,32 @@ export function gateVerdict(raw, pool) {
     reason: !pool.length ? "noSources" : rejected ? "quoteMissing" : "" };
 }
 export function estimate({ audioSeconds = 0, claims = 0, extract = true }) {
-  return audioSeconds * PRICES.sttSecond + (extract ? PRICES.extract : 0) + claims * (2 * PRICES.search + PRICES.judge);
+  return audioSeconds * (PRICES.sttSecond + PRICES.timingSecond) + (extract ? PRICES.extract : 0) + claims * (2 * PRICES.search + PRICES.judge);
+}
+/** Divide il testo in frasi e dà a ognuna il suo inizio. I tempi vengono da un secondo servizio, che può scrivere
+ *  alcune parole in modo diverso: si cerca la frase vicino alla posizione attesa. Senza tempi si stima dalla lunghezza. */
+export function timeSentences(text, words, duration) {
+  const flat = s => norm(s).replace(/ /g, "");
+  const sentences = String(text).split(/(?<=[.!?…])\s+/).map(s => s.trim()).filter(s => flat(s));
+  const total = sentences.reduce((n, s) => n + flat(s).length, 0);
+  let heard = ""; const starts = [];
+  for (const w of words || []) if (Number.isFinite(w?.start) && flat(w.word)) { starts.push([heard.length, w.start]); heard += flat(w.word); }
+  const usable = heard.length >= total * 0.7 && heard.length <= total * 1.4;   // altrimenti non è lo stesso parlato
+  let pos = 0, last = 0;
+  return sentences.map(s => {
+    const f = flat(s), share = pos / total; pos += f.length;
+    let time = share * duration;
+    if (usable) {
+      const expected = Math.round(share * heard.length), span = Math.max(40, heard.length * 0.03), head = f.slice(0, 12);
+      let best = -1;
+      for (let i = heard.indexOf(head, Math.max(0, expected - span)); i >= 0 && i <= expected + span; i = heard.indexOf(head, i + 1))
+        if (best < 0 || Math.abs(i - expected) < Math.abs(best - expected)) best = i;
+      const at = best < 0 ? expected : best;
+      time = starts.reduce((t, [o, st]) => o <= at ? st : t, 0);
+    }
+    last = Math.max(last, Math.min(time, duration));
+    return { time: last, text: s };
+  });
 }
 export function clock(s) {
   s = Math.max(0, Math.floor(s));

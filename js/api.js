@@ -1,7 +1,7 @@
 // Chiamate a Pollinations. La chiave arriva da <polli-connect> e resta solo in memoria.
-import { parseExa } from "./core.js";
+import { parseExa, timeSentences, PRICES } from "./core.js";
 const GEN = "https://gen.pollinations.ai";
-export const MODELS = { text: "openai/gpt-5.4-nano", stt: "microsoft/mai-transcribe-2" };
+export const MODELS = { text: "openai/gpt-5.4-nano", stt: "microsoft/mai-transcribe-2", timing: "openai/whisper-large-v3" };
 
 export class ApiError extends Error {
   constructor(status, code = "", detail = "") {
@@ -72,18 +72,19 @@ export function createClient({ apiKey, fetchImpl = (...a) => fetch(...a), wait =
       if (!text) throw new ApiError(502, "EMPTY");
       return text;
     },
+    /** Il testo viene dal modello più accurato, i tempi da Whisper. Se Whisper non risponde, i tempi sono stimati. */
     async transcribe(blob, duration) {
-      const form = new FormData();
-      form.append("file", blob, "audio.wav");
-      form.append("model", MODELS.stt);
-      form.append("response_format", "verbose_json");
-      const res = await send("/v1/audio/transcriptions", { method: "POST", body: form }, 240000);
-      const b = await res.json();
-      spent.value += (Number(b.duration) || duration) * 0.000020833333;
-      const segments = (b.segments || []).filter(s => s.text?.trim()).map(s => ({ time: Number.isFinite(+s.start) ? +s.start : null, text: s.text.trim() }));
-      if (segments.length) return segments;
-      if (!b.text?.trim()) throw new ApiError(422, "NO_SPEECH");
-      return [{ time: null, text: b.text.trim() }];
+      const run = async (model, price, words) => {
+        const form = new FormData();
+        form.append("file", blob, "audio.wav"); form.append("model", model); form.append("response_format", "verbose_json");
+        if (words) form.append("timestamp_granularities[]", "word");
+        const b = await (await send("/v1/audio/transcriptions", { method: "POST", body: form }, 240000)).json();
+        spent.value += (Number(b.duration) || duration) * price;
+        return b;
+      };
+      const [main, timing] = await Promise.all([run(MODELS.stt, PRICES.sttSecond), run(MODELS.timing, PRICES.timingSecond, true).catch(() => null)]);
+      if (!main.text?.trim()) throw new ApiError(422, "NO_SPEECH");
+      return timeSentences(main.text, timing?.words, duration);
     },
   };
 }

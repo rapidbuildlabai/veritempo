@@ -30,7 +30,7 @@ Return JSON {"verdict","explanation","source","quote"}.
 - source: number of the single best source. quote: 4 to 25 consecutive words copied character by character from that excerpt, no ellipses. The quote alone must prove the verdict.
 - Rounded figures count as accurate: 4,807 matches 4,807.47. A different count or amount does not.
 - Prefer the most recent excerpt when they disagree.
-- explanation: one or two plain sentences in ${LANG[lang]}, supported by the excerpt.`;
+- explanation: one or two plain sentences in ${LANG[lang]}, supported by the excerpt. In Italian never write the English word "claim".`;
     const user = `CLAIM: ${claim.claim}\n\nSOURCES:\n${list}`;
     now = gateVerdict(parseJson(await client.chat(system, user)), pools.now);
     if (now.reason === "quoteMissing")   // una sola correzione, poi resta "non dimostrato"
