@@ -140,3 +140,15 @@ test("trascrizione: se i tempi non arrivano resta il testo", async () => {
     if (timingOk) assert.equal(s[1].time, 3); else assert.ok(s[1].time > 2 && s[1].time < 6);
   }
 });
+test("spiegazione: si chiede solo la lingua dell'interfaccia", async () => {
+  for (const [lang, want, other] of [["en", "English", "Italian"], ["it", "Italian", "English"]]) {
+    let system = ""; const client = { search: async () => [recent], chat: async s => { system = s; return JSON.stringify({ verdict: "false", source: 1, quote: "nel 2026 costa 90 euro" }); } };
+    await checkClaim(client, base, { videoDate: "2024-02-01", today: D("2026-12-29"), lang });
+    assert.ok(system.includes(want)); assert.ok(!system.includes(other));
+  }
+});
+test("pagina che dichiara un aggiornamento successivo: non è una fonte di allora", () => {
+  assert.ok(c.updatedAfter("Historical relations Updated 03 April 2024 Relations", 2023));
+  assert.ok(c.updatedAfter("Aggiornato il 3 aprile 2024", 2023));
+  assert.ok(!c.updatedAfter("Updated 5 April 2023", 2023)); assert.ok(!c.updatedAfter("Dal 2024 cambia tutto", 2023));
+});
